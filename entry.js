@@ -89,14 +89,18 @@
     return new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   }
   function entryId(entry){return (streams&&entry.fast)||entry.boot}
-  transfer(entryId(local),'high')
+  const application=transfer(entryId(local),'high')
   const home=/^#?(?:overview)?$/.test(location.hash)
   const lean=navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'')
   if(home&&!lean&&streams){
     const items=document.body.dataset.warm.split(',')
     const which=(quiet?2:0)+(innerWidth/innerHeight<.82?1:0)
-    transfer(items[which],'high')
-    for(const item of items.slice(4))transfer(item,'low')
+    const cover=transfer(items[which],'high')
+    // Prioritize the code and first exposure even on mobile stacks which
+    // ignore fetch priority. A visitor may skip the ident immediately.
+    Promise.allSettled([application,cover]).then(()=>{
+      for(const item of items.slice(4))transfer(item,'low')
+    })
   }
   // A browser can keep a sign-in page across a Pages deployment. Refresh
   // the public release pointer in parallel, never sending the access code.
