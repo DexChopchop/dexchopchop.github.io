@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d14">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; manifest-src 'none'">
+<title>ChopChop</title>
+<link rel="icon" type="image/png" sizes="64x64" href="brand/icon-64.png">
+<link rel="apple-touch-icon" href="brand/icon-180.png">
+<link rel="preload" href="brand/first.webp" as="image" fetchpriority="high">
+<link rel="preload" href="brand/Limelight-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link id="entry-design" rel="stylesheet" href="entry.css?v=d7a088930420f414">
+</head>
+<body class="entry" data-bundle="13ddcafcdb60f84a1a88ef52806b7cca11c28c36" data-salt="+ZMszbZBYCQZo8xz7NjylyVf78vPNom6">
+<main id="lobby" aria-label="ChopChop">
+  <div id="reveal">
+    <h1><span class="skiptext">ChopChop</span>
+      <video id="ident" poster="brand/first.webp" playsinline muted preload="auto" disablepictureinpicture aria-label="Five strokes become chopsticks, lift a vermilion block and turn into ChopChop.">
+        <source src="brand/ChopChop.mp4" type="video/mp4">
+      </video>
+      <img id="mark" src="brand/first.webp" width="1920" height="1080" alt="" fetchpriority="high">
+      <img id="still" src="brand/chopchop-cream.svg" alt="ChopChop" hidden>
+    </h1>
+    <form id="entryform" autocomplete="on" inert>
+      <div class="line">
+        <input type="text" name="username" autocomplete="username" value="ChopChop" hidden>
+        <label for="pass" class="skiptext">Access code</label>
+        <input type="password" name="password" required id="pass" enterkeyhint="go" placeholder="Access code" autocomplete="current-password" aria-describedby="status" autocapitalize="none" spellcheck="false">
+        <button type="button" id="peek" aria-label="Show access code" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 3 16 18"/></svg>
+        </button>
+        <button id="go" aria-label="Open ChopChop"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+  <div id="listen">
+    <button type="button" id="repeat" aria-label="Replay intro with sound" title="Replay intro with sound">
+      <svg viewBox="0 0 24 24"><path d="M2 11v2m5-7v12m5-15v18m5-14v10m5-7v4"/></svg>
+      <span>Replay with sound</span>
+    </button>
+    <button type="button" id="skip">Skip intro</button>
+  </div>
+  <noscript>Use a browser with JavaScript to open this project.</noscript>
+</main>
+<script src="entry.js?v=d7a088930420f414" defer></script>
+</body></html>
