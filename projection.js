@@ -30,7 +30,9 @@ function range(text,size){
 async function play({request,clientId},ticket){
   const client=clientId&&await self.clients.get(clientId)
   if(!client||client.type!=='window')return new Response(null,{status:404})
-  const {size,chunk}=await ask(client,ticket,-1)
+  const info=await ask(client,ticket,-1)
+  if(info.closed)return new Response(null,{status:204})
+  const {size,chunk}=info
   const text=request.headers.get('Range')
   const headers={'Content-Type':'video/mp4','Cache-Control':'no-store','Accept-Ranges':'bytes',
     'Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'}
@@ -46,6 +48,7 @@ async function play({request,clientId},ticket){
       const part=Math.floor(cursor/chunk)
       const buffer=await ask(client,ticket,part)
       if(stop)return
+      if(buffer.closed){sink.close();return}
       const off=cursor%chunk,length=Math.min(end-cursor+1,buffer.byteLength-off)
       if(length<=0)throw Error('Incomplete segment')
       sink.enqueue(new Uint8Array(buffer,off,length))

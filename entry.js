@@ -98,8 +98,10 @@
     const cover=transfer(items[which],'high')
     // Prioritize the code and first exposure even on mobile stacks which
     // ignore fetch priority. A visitor may skip the ident immediately.
-    Promise.allSettled([application,cover]).then(()=>{
-      for(const item of items.slice(4))transfer(item,'low')
+    Promise.allSettled([application,cover]).then(async()=>{
+      const model=items.slice(4,7).concat(quiet?items[9]:items[7])
+      await Promise.allSettled(model.map(id=>transfer(id,'low')))
+      if(!quiet&&lobby.isConnected)transfer(items[8],'low')
     })
   }
   // A browser can keep a sign-in page across a Pages deployment. Refresh
