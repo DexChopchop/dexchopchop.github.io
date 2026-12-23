@@ -76,10 +76,24 @@
     }
     return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:te.encode(label)},key,raw.slice(12))
   }
+  // Pages can cache the gate longer than a release. Recheck the public
+  // bundle id while deriving the key, without sending the access code.
+  async function currentEntry() {
+    const abort=new AbortController()
+    const timer=setTimeout(()=>abort.abort(),3500)
+    try{
+      const result=await fetch('./?release='+Math.floor(Date.now()/60000),{cache:'no-store',signal:abort.signal})
+      if(!result.ok)return boot
+      const html=await result.text()
+      return html.match(/data-bundle="([a-f0-9]{40})"/)?.[1]||boot
+    }catch{return boot}
+    finally{clearTimeout(timer)}
+  }
   async function unlock(secret) {
+    const entry=currentEntry()
     const basis = await crypto.subtle.importKey('raw',te.encode(secret),'PBKDF2',false,['deriveKey'])
     const key = await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['decrypt'])
-    const doc = JSON.parse(decode.decode(await read(boot,key,'main')))
+    const doc = JSON.parse(decode.decode(await read(await entry,key,'main')))
     const urls = new Map(), tables = new Map(), movies = new Map()
     // Keep the current transport usable. Old camera passes can be read again
     // from the browser's HTTP cache without retaining every decoded Blob.
