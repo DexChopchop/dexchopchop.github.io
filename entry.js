@@ -7,7 +7,7 @@
   const quiet = matchMedia('(prefers-reduced-motion:reduce)').matches
   const salt = Uint8Array.from(atob(document.body.dataset.salt), c => c.charCodeAt(0))
   const streams=typeof DecompressionStream==='function'
-  const local={boot:document.body.dataset.bundle,fast:document.body.dataset.fast}
+  const local={boot:document.body.dataset.bundle,fast:document.body.dataset.compact||document.body.dataset.fast}
   const decode = new TextDecoder()
   const te = new TextEncoder()
   let active=false,watchdog,endAnimation
@@ -114,7 +114,7 @@
       if(!result.ok)return local
       const html=await result.text()
       const boot=html.match(/data-bundle="([a-f0-9]{40})"/)?.[1]
-      const fast=html.match(/data-fast="([a-f0-9]{40})"/)?.[1]
+      const fast=html.match(/data-(?:compact|fast)="([a-f0-9]{40})"/)?.[1]
       if(!boot)return local
       return {boot,fast}
     }catch{return local}
@@ -156,7 +156,24 @@
         }
       }, 240)
     }
-    const load = name => {
+    // Each recording has its own block table. Fetch that table alongside its
+    // descriptor, and the saved-run table only when entering the workbench.
+    const indexes=doc.indexes||{},pending=new Map()
+    function directory({id,prefix}){
+      if(pending.has(id))return pending.get(id)
+      const request=read(id,key,'index/'+prefix,true).then(data=>{
+        Object.assign(doc.assets,JSON.parse(decode.decode(data)))
+      })
+      pending.set(id,request)
+      request.catch(()=>pending.delete(id))
+      return request
+    }
+    const load = async name => {
+      if(indexes[name])directory(indexes[name])
+      if(!doc.assets[name]){
+        const group=Object.values(indexes).find(item=>name.startsWith(item.prefix))
+        if(group)await directory(group)
+      }
       const asset = doc.assets[name]
       if (!asset) return Promise.reject(new Error('No asset '+name))
       return streams&&asset.gzip?read(asset.gzip,key,name,true):read(asset.id,key,name)
@@ -218,6 +235,7 @@
     document.body.removeAttribute('data-bundle')
     document.body.removeAttribute('data-salt')
     document.body.removeAttribute('data-fast')
+    document.body.removeAttribute('data-compact')
     document.body.removeAttribute('data-warm')
     document.body.className = ''
     document.body.innerHTML = doc.page
