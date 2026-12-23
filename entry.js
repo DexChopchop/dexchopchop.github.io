@@ -6,41 +6,34 @@
   const mark = get('mark')
   const quiet = matchMedia('(prefers-reduced-motion:reduce)').matches
   const salt = Uint8Array.from(atob(document.body.dataset.salt), c => c.charCodeAt(0))
-  const boot = document.body.dataset.bundle
+  const streams=typeof DecompressionStream==='function'
+  const local={boot:document.body.dataset.bundle,fast:document.body.dataset.fast}
   const decode = new TextDecoder()
   const te = new TextEncoder()
-  let active = false, startToken = 0, watchdog
-  const stop = () => {
+  let active=false,watchdog,endAnimation
+  function stop(){
     clearTimeout(watchdog)
-    startToken++
-    ident.pause()
-    ident.hidden = true
-    mark.hidden = true
-    get('still').hidden = false
-    form.inert = false
+    endAnimation?.()
+    endAnimation=null
+    ident.hidden=true
+    mark.setAttribute('hidden','')
+    get('still').hidden=false
+    form.inert=false
     lobby.classList.add('ready')
   }
-  function play(manual) {
-    const token = ++startToken
-    if (active) return
-    if (quiet && !manual) return stop()
-    get('still').hidden = true
-    mark.hidden = false
-    ident.hidden = false
-    form.inert = true
+  function play(manual){
+    if(active)return
+    if(!window.ChopMark||quiet&&!manual)return stop()
+    get('still').hidden=true
+    ident.hidden=false
+    form.inert=true
     lobby.classList.remove('ready')
-    ident.muted = !manual
-    ident.currentTime = 0
-    const visible = () => { if (token === startToken) mark.hidden = true }
-    if (ident.requestVideoFrameCallback) ident.requestVideoFrameCallback(visible)
-    else ident.addEventListener('playing',visible,{once:true})
-    ident.play().catch(() => { if (token === startToken) stop() })
-    clearTimeout(watchdog)
-    watchdog = setTimeout(() => { if (token === startToken) stop() }, 5200)
+    try{
+      endAnimation=ChopMark.play(ident,manual,stop)
+      mark.setAttribute('hidden','')
+      watchdog=setTimeout(stop,3000)
+    }catch{stop()}
   }
-  ident.addEventListener('ended',stop)
-  ident.addEventListener('error',stop)
-  ident.addEventListener('timeupdate',()=>{if(ident.currentTime>.06&&!ident.seeking)mark.hidden=true})
   get('skip').onclick = stop
   repeat.onclick = () => play(true)
   peek.onclick = () => {
@@ -52,7 +45,13 @@
   }
   input.addEventListener('input',() => { status.textContent = '' })
   const enter = e => {
-    if (e.key === 'Escape' && !lobby.classList.contains('ready')) stop()
+    if(!lobby.classList.contains('ready')){
+      if(e.key==='Escape')stop()
+      if(/^[0-9]$/.test(e.key)&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+        stop()
+        input.focus({preventScroll:true})
+      }
+    }
     if (e.key === 'Enter' && !active && !form.contains(e.target) && e.target !== repeat && e.target !== get('skip')) {
       e.preventDefault()
       stop()
@@ -61,39 +60,76 @@
   }
   window.addEventListener('keydown',enter)
   play(false)
-  const read = async (name,key,label) => {
-    let raw
-    for(let attempt=0;attempt<3;attempt++){
-      try{
-        const response = await fetch('vault/'+name+'.bin')
-        if(!response.ok)throw new Error('Asset unavailable')
-        raw=await response.arrayBuffer()
-        break
-      }catch(error){
-        if(attempt===2) throw error
-        await new Promise(done=>setTimeout(done,175*(attempt+1)))
+  // Cache encrypted responses by their immutable content ID. Decryption still
+  // requires the access code. On other routes only the application is warmed.
+  const slots=new Map()
+  function transfer(id,priority='auto'){
+    if(slots.has(id))return slots.get(id)
+    const job=(async()=>{
+      for(let attempt=0;attempt<3;attempt++){
+        try{
+          const response=await fetch('vault/'+id+'.bin',{priority})
+          if(!response.ok)throw new Error('Asset unavailable')
+          return await response.arrayBuffer()
+        }catch(error){
+          if(attempt===2)throw error
+          await new Promise(done=>setTimeout(done,175*(attempt+1)))
+        }
       }
-    }
-    return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:te.encode(label)},key,raw.slice(12))
+    })()
+    slots.set(id,job)
+    job.catch(()=>slots.delete(id))
+    return job
   }
-  // Pages can cache the gate longer than a release. Recheck the public
-  // bundle id while deriving the key, without sending the access code.
-  async function currentEntry() {
+  async function read(id,key,label,compressed=false){
+    const raw=await transfer(id)
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:te.encode(label)},key,raw.slice(12))
+    slots.delete(id)
+    if(!compressed)return clear
+    return new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  }
+  function entryId(entry){return (streams&&entry.fast)||entry.boot}
+  transfer(entryId(local),'high')
+  const home=/^#?(?:overview)?$/.test(location.hash)
+  const lean=navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'')
+  if(home&&!lean&&streams){
+    const items=document.body.dataset.warm.split(',')
+    const which=(quiet?2:0)+(innerWidth/innerHeight<.82?1:0)
+    transfer(items[which],'high')
+    for(const item of items.slice(4))transfer(item,'low')
+  }
+  // A browser can keep a sign-in page across a Pages deployment. Refresh
+  // the public release pointer in parallel, never sending the access code.
+  async function currentEntry(){
     const abort=new AbortController()
     const timer=setTimeout(()=>abort.abort(),3500)
     try{
       const result=await fetch('./?release='+Math.floor(Date.now()/60000),{cache:'no-store',signal:abort.signal})
-      if(!result.ok)return boot
+      if(!result.ok)return local
       const html=await result.text()
-      return html.match(/data-bundle="([a-f0-9]{40})"/)?.[1]||boot
-    }catch{return boot}
+      const boot=html.match(/data-bundle="([a-f0-9]{40})"/)?.[1]
+      const fast=html.match(/data-fast="([a-f0-9]{40})"/)?.[1]
+      if(!boot)return local
+      return {boot,fast}
+    }catch{return local}
     finally{clearTimeout(timer)}
   }
-  async function unlock(secret) {
-    const entry=currentEntry()
+  const started=Date.now(),release=currentEntry()
+  async function unlock(secret){
+    const check=Date.now()-started>45000?currentEntry():release
     const basis = await crypto.subtle.importKey('raw',te.encode(secret),'PBKDF2',false,['deriveKey'])
     const key = await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['decrypt'])
-    const doc = JSON.parse(decode.decode(await read(await entry,key,'main')))
+    const entry=await Promise.race([check,new Promise(r=>setTimeout(()=>r(local),160))])
+    const open=e=>read(entryId(e),key,'main',!!(streams&&e.fast))
+    let bytes
+    try{bytes=await open(entry)}
+    catch(error){
+      if(error.name==='OperationError')throw error
+      const next=await currentEntry()
+      if(entryId(next)===entryId(entry))throw error
+      bytes=await open(next)
+    }
+    const doc=JSON.parse(decode.decode(bytes))
     const urls = new Map(), tables = new Map(), movies = new Map()
     // Keep the current transport usable. Old camera passes can be read again
     // from the browser's HTTP cache without retaining every decoded Blob.
@@ -117,7 +153,7 @@
     const load = name => {
       const asset = doc.assets[name]
       if (!asset) return Promise.reject(new Error('No asset '+name))
-      return read(asset.id,key,name)
+      return streams&&asset.gzip?read(asset.gzip,key,name,true):read(asset.id,key,name)
     }
     const resolve = name => {
       if (urls.has(name)) {
@@ -168,13 +204,15 @@
     window.removeEventListener('keydown',enter)
     lobby.classList.add('exit')
     input.value=''
-    if (!quiet) await new Promise(done=>setTimeout(done,390))
+    // The first cover and viewer can decode as soon as the key is ready.
     const style = document.createElement('style')
     style.textContent = doc.css
     document.head.append(style)
     get('entry-design').remove()
     document.body.removeAttribute('data-bundle')
     document.body.removeAttribute('data-salt')
+    document.body.removeAttribute('data-fast')
+    document.body.removeAttribute('data-warm')
     document.body.className = ''
     document.body.innerHTML = doc.page
     app.start()

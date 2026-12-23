@@ -10,19 +10,61 @@
 <title>ChopChop</title>
 <link rel="icon" type="image/png" sizes="64x64" href="brand/icon-64.png">
 <link rel="apple-touch-icon" href="brand/icon-180.png">
-<link rel="preload" href="brand/first.webp" as="image" fetchpriority="high">
-<link rel="preload" href="brand/Limelight-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link id="entry-design" rel="stylesheet" href="entry.css?v=b1eda95809ef9bda">
+<style id="entry-design">*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:#090d14}
+.entry{color:#fff1d8;font:400 14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#lobby{display:grid;min-height:100vh;min-height:100svh;place-items:center;isolation:isolate;position:relative;overflow:hidden;transition:opacity .38s}
+#reveal{display:flex;align-items:center;flex-direction:column;position:absolute;top:45%;width:100%;transform:translateY(-50%);transition:top .66s cubic-bezier(.2,.66,.32,1)}
+#lobby:not(.ready) #reveal{top:50%}
+#reveal h1{width:min(85vw,114svh,906px);aspect-ratio:16/9;margin:0;display:grid;place-items:center;font:400 5vw Limelight}
+#ident,#mark,#still{grid-area:1/1;pointer-events:none}
+#reveal h1{grid-template:100%/100%;height:auto}
+#ident{height:100%;width:100%;max-width:100%}
+#mark{width:31.581%;height:auto;position:relative}
+#still{width:69.73%;height:auto}
+#entryform{position:absolute;top:69%;width:min(73vw,278px);opacity:0;transform:translateY(13px);transition:opacity .59s .02s,transform .85s cubic-bezier(.17,.79,.28,1)}
+#lobby.ready #entryform{opacity:1;transform:none}
+.line{display:flex;align-items:center;gap:3px;border-bottom:1px solid #fff1d841;transition:border-color .25s}
+.line:focus-within{border-color:#77dbd4}
+#pass{flex:1 1 auto;min-width:0;padding:12px 0 11px 1px;border:0;border-radius:0;color:inherit;outline:0;font:400 16px/1.34 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em;background:transparent;caret-color:#ff532f}
+#pass::placeholder{color:#c4c2bf;font-size:14px}
+#pass:-webkit-autofill{-webkit-text-fill-color:#fff1d8;box-shadow:0 0 0 60px #090d14 inset}
+#lobby button{display:inline-flex;cursor:pointer;min-height:44px;min-width:40px;background:none;align-items:center;justify-content:center;color:inherit;border:0;gap:10px;padding:0;font:inherit;transition:color .23s,opacity .23s}
+#lobby #go{color:#77dbd4}
+#lobby #go:hover,#lobby button:hover{color:#ff6264}
+#lobby button:focus-visible{outline:1px solid #77dbd4;outline-offset:3px}
+#lobby button:disabled{opacity:.4;cursor:progress}
+#lobby button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.48;stroke-linecap:round;stroke-linejoin:round}
+#lobby #peek{opacity:.68}
+#peek svg{width:17px}
+#peek[aria-pressed=false] .slash{display:none}
+#entryform:has(#pass:placeholder-shown) #peek{visibility:hidden}
+#status{min-height:1.5em;font-size:13px;line-height:1.5;margin:10px 0 0;color:#ff997c}
+#listen{font-size:12px;letter-spacing:.015em;position:absolute;bottom:max(17px,env(safe-area-inset-bottom));right:max(28px,env(safe-area-inset-right));color:#d5d2ca}
+#lobby:not(.ready) #repeat,#lobby.ready #skip{display:none}
+#lobby #repeat svg{width:17px;color:#77dbd4}
+#lobby.busy .line{border-bottom-color:#ff5657}
+#lobby.busy #go{animation:wait 1s infinite alternate}
+#lobby.exit{opacity:0;pointer-events:none}
+.skiptext{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;overflow:hidden}
+@keyframes wait{from{opacity:.4}to{opacity:1}}
+@media(max-width:638px){#reveal h1{width:113vw}#entryform{top:82%;width:min(246px,68vw)}#listen{right:22px}}
+@media(max-height:432px){#reveal{top:36%}#entryform{top:72%}#listen{right:17px;bottom:3px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:0s!important}}
+</style>
+<script src="mark.js?v=c31cebee0e747c66" fetchpriority="high" defer></script>
+<script src="entry.js?v=c31cebee0e747c66" defer></script>
 </head>
-<body class="entry" data-bundle="2f2d4db4b324e415f6afb91f2c8490365b1a7cdb" data-salt="BbPCrzpXGiynrA3lAhnkkl6bwraKLORA">
+<body class="entry" data-bundle="c97ea668e1ca4b27244887a42c2c56edf62b84a9" data-fast="886fe29856763966ab245f4b7035c9c1e8df86c5" data-warm="ccdb70a16efe2320d8b0770f088b09efa43d43c4,24970505b03cd350e9e6f9e7fde706521960b13f,20bdaf360e55be80c0b998796b36522c2489f042,6b465fc2f1ce6a4a25ee817de7f3430b5326665e,63236e5ce45a3387f50681aba7bb9852b58d6d48,37a51218d90d29c814d801f6d376106d3e376404,59a60ac7d5d93cb42cb057163746d6d4fe54fd1d,25dc4f2f1721c29ae38c0cf52dd3dc54827040a0" data-salt="BbPCrzpXGiynrA3lAhnkkl6bwraKLORA">
 <main id="lobby" aria-label="ChopChop">
   <div id="reveal">
     <h1><span class="skiptext">ChopChop</span>
-      <video id="ident" poster="brand/first.webp" playsinline muted preload="auto" disablepictureinpicture aria-label="Five strokes become chopsticks, lift a vermilion block and turn into ChopChop.">
-        <source src="brand/ChopChop.mp4" type="video/mp4">
-      </video>
-      <img id="mark" src="brand/first.webp" width="1920" height="1080" alt="" fetchpriority="high">
-      <img id="still" src="brand/chopchop-cream.svg" alt="ChopChop" hidden>
+      <canvas id="ident" width="960" height="540" aria-label="Five strokes become chopsticks, lift a vermilion block and turn into ChopChop."></canvas>
+      <svg id="mark" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-15 50 50)" fill="none" stroke-width="14.8" stroke-linecap="round">
+        <path stroke="#77dbd4" d="M10 35V61M30 20V76M50 11V54M70 21V33"/><path stroke="#ff532f" d="M50 82L88 44"/>
+      </g></svg>
+      <img id="still" src="brand/chopchop-sign.svg" alt="ChopChop" hidden>
     </h1>
     <form id="entryform" autocomplete="on" inert>
       <div class="line">
@@ -46,5 +88,4 @@
   </div>
   <noscript>Use a browser with JavaScript to open this project.</noscript>
 </main>
-<script src="entry.js?v=b1eda95809ef9bda" defer></script>
 </body></html>
