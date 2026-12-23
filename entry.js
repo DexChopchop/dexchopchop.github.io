@@ -63,9 +63,17 @@
   // Cache encrypted responses by their immutable content ID. Decryption still
   // requires the access code. On other routes only the application is warmed.
   const slots=new Map()
+  // Consume the request made by the HTML itself. With link preload WebKit
+  // can fetch the same encrypted file a second time at sign-in.
+  const early=get('early')
   function transfer(id,priority='auto'){
     if(slots.has(id))return slots.get(id)
     const job=(async()=>{
+      if(early?.opening&&early.dataset.id===id){
+        const bytes=await early.opening
+        delete early.opening
+        if(bytes)return bytes
+      }
       for(let attempt=0;attempt<3;attempt++){
         try{
           const response=await fetch('vault/'+id+'.bin',{priority})

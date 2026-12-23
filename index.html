@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090d14">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' blob: 'sha256-CmqCPx+oQq5zmYdjZxdlLDKt8v9Q+DXf/HBwVIsQ1+k='; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob:; connect-src 'self' blob:; worker-src 'self' blob:; form-action 'none'; manifest-src 'none'">
 <title>ChopChop</title>
 <link rel="icon" type="image/png" sizes="64x64" href="brand/icon-64.png">
 <link rel="apple-touch-icon" href="brand/icon-180.png">
@@ -53,10 +53,15 @@ html,body{margin:0;min-height:100%;background:#090d14}
 @media(max-height:432px){#reveal{top:36%}#entryform{top:72%}#listen{right:17px;bottom:3px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:0s!important}}
 </style>
-<script src="mark.js?v=9d9fe1894d8fe9be" fetchpriority="high" defer></script>
-<script src="entry.js?v=9d9fe1894d8fe9be" defer></script>
+<script src="mark.js?v=b818a0e2a0931a55" fetchpriority="high" defer></script>
+<script src="entry.js?v=b818a0e2a0931a55" defer></script>
+<script id="early" data-id="3cd3f48e819114b2c8945581fe7aa5db0ea0b860">if(typeof DecompressionStream==='function'){
+  const tag=document.currentScript
+  tag.opening=fetch('vault/'+tag.dataset.id+'.bin',{priority:'low'})
+    .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+}</script>
 </head>
-<body class="entry" data-bundle="e8f8719576a6e72a7093ba03b0a446ed8cf59d19" data-compact="ac0ae5ef6bf7fc22af9394b7795b82cae895bcac" data-warm="cfec726160fe145fbcfb170fe7a353a79f0f3b30,c521263973e5bad2dd452d198942a462b27d2de4,20bdaf360e55be80c0b998796b36522c2489f042,6b465fc2f1ce6a4a25ee817de7f3430b5326665e,63236e5ce45a3387f50681aba7bb9852b58d6d48,34050b572548c274df48278a32fd84beb2cda282,25dc4f2f1721c29ae38c0cf52dd3dc54827040a0,1df284c22a71a6acd32820e5e3bc478d45ec9f2f,98ec5d222db2a97d9bad0186d0977c9c51186c93,59a60ac7d5d93cb42cb057163746d6d4fe54fd1d" data-salt="BbPCrzpXGiynrA3lAhnkkl6bwraKLORA">
+<body class="entry" data-bundle="870bfbcb53b92599175a4460b7d56d25ea23467b" data-compact="3cd3f48e819114b2c8945581fe7aa5db0ea0b860" data-warm="cfec726160fe145fbcfb170fe7a353a79f0f3b30,c521263973e5bad2dd452d198942a462b27d2de4,20bdaf360e55be80c0b998796b36522c2489f042,6b465fc2f1ce6a4a25ee817de7f3430b5326665e,f50880ca9b21774893964b92bec36d571a9d45e7,34050b572548c274df48278a32fd84beb2cda282,25dc4f2f1721c29ae38c0cf52dd3dc54827040a0,1df284c22a71a6acd32820e5e3bc478d45ec9f2f,98ec5d222db2a97d9bad0186d0977c9c51186c93,59a60ac7d5d93cb42cb057163746d6d4fe54fd1d" data-salt="BbPCrzpXGiynrA3lAhnkkl6bwraKLORA">
 <main id="lobby" aria-label="ChopChop">
   <div id="reveal">
     <h1><span class="skiptext">ChopChop</span>
