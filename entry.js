@@ -80,7 +80,11 @@
           if(!response.ok)throw new Error('Asset unavailable')
           return await response.arrayBuffer()
         }catch(error){
-          if(attempt===2)throw error
+          if(attempt===2){
+            // The file may belong to an earlier release. Offer a reload instead of a dead scene.
+            currentEntry().then(next=>{if(entryId(next)!==entryId(local))dispatchEvent(new Event('chop-stale'))})
+            throw error
+          }
           await new Promise(done=>setTimeout(done,175*(attempt+1)))
         }
       }
