@@ -45,6 +45,7 @@
   }
   input.addEventListener('input',() => { status.textContent = '' })
   const enter = e => {
+    if(form.hidden)return
     if(!lobby.classList.contains('ready')){
       if(e.key==='Escape')stop()
       if(/^[0-9]$/.test(e.key)&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
@@ -59,6 +60,7 @@
     }
   }
   window.addEventListener('keydown',enter)
+  form.hidden=true
   play(false)
   // Cache encrypted responses by their immutable content ID. Decryption still
   // requires the access code. On other routes only the application is warmed.
@@ -133,10 +135,36 @@
     finally{clearTimeout(timer)}
   }
   const started=Date.now(),release=currentEntry()
-  async function unlock(secret){
-    const check=Date.now()-started>45000?currentEntry():release
+  // IndexedDB can clone a non-extractable CryptoKey without exporting it.
+  // Only the authenticated application can be opened with the remembered key.
+  function deviceKey(action,key){
+    return new Promise((resolve,reject)=>{
+      const dbRequest=indexedDB.open('chopchop-access',1)
+      let expired=false
+      const timer=setTimeout(()=>{expired=true;reject(Error('Storage unavailable'))},1800)
+      const fail=()=>{clearTimeout(timer);reject(Error('Storage unavailable'))}
+      dbRequest.onerror=fail
+      dbRequest.onupgradeneeded=()=>dbRequest.result.createObjectStore('access')
+      dbRequest.onsuccess=()=>{
+        const db=dbRequest.result
+        if(expired){db.close();return}
+        try{
+          const tx=db.transaction('access',action==='get'?'readonly':'readwrite')
+          tx.onabort=fail
+          const store=tx.objectStore('access')
+          const op=action==='put'?store.put(key,'site'):store[action]('site')
+          tx.oncomplete=()=>{clearTimeout(timer);resolve(op.result)}
+        }catch{fail()}finally{db.close()}
+      }
+    })
+  }
+  async function derive(secret){
     const basis = await crypto.subtle.importKey('raw',te.encode(secret),'PBKDF2',false,['deriveKey'])
-    const key = await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['decrypt'])
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['decrypt'])
+  }
+  async function unlock(secret,saved){
+    const check=Date.now()-started>45000?currentEntry():release
+    const key=saved||await derive(secret)
     const entry=await Promise.race([check,new Promise(r=>setTimeout(()=>r(local),160))])
     const open=e=>read(entryId(e),key,'main',!!(streams&&e.fast))
     let bytes
@@ -213,7 +241,13 @@
       request.catch(()=>urls.delete(name))
       return request
     }
+    let remembered=!!saved
     window.MediaLibrary = {
+      async lock(){
+        if(remembered)await deviceKey('clear')
+        history.replaceState(null,'',location.pathname+location.search)
+        location.reload()
+      },
       sweep,
       url:resolve,
       bytes:load,
@@ -236,6 +270,10 @@
     const script = URL.createObjectURL(new Blob([doc.application],{type:'text/javascript'}))
     const app = await import(script)
     URL.revokeObjectURL(script)
+    if(!saved){
+      try{await deviceKey('put',key);remembered=true}catch{/* Storage is optional. */}
+    }
+    stop()
     window.removeEventListener('keydown',enter)
     lobby.classList.add('exit')
     input.value=''
@@ -253,6 +291,19 @@
     document.body.innerHTML = doc.page
     app.start()
   }
+  async function restore(){
+    const saved=await deviceKey('get').catch(()=>null)
+    if(saved){
+      active=true
+      try{await unlock(null,saved);return}
+      catch(error){
+        if(error.name==='OperationError')await deviceKey('clear').catch(()=>{})
+        active=false
+      }
+    }
+    form.hidden=false
+  }
+  restore()
   form.addEventListener('submit',async e=>{
     e.preventDefault()
     if (active || !input.value) return
